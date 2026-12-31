@@ -16,7 +16,10 @@ export default {
     }
 
     if (request.method === "OPTIONS") {
-      return new Response(null, { headers: corsHeaders });
+      return new Response(null, {
+        status: 204,
+        headers: corsHeaders
+      });
     }
 
     if (request.method !== "POST") {
@@ -45,12 +48,12 @@ export default {
       }
 
       const result = await env.AI.run(
-        "@cf/meta/llama-3.1-8b-instruct",
+        "@cf/google/gemma-4-26b-a4b-it",
         {
           messages: [
             {
               role: "system",
-              content: "You are SpeakMate, a friendly English tutor. Help users practice English conversation. Correct grammar gently and explain mistakes briefly in Indonesian."
+              content: "You are SpeakMate, a friendly English tutor. Help intermediate learners practice English conversation. Correct grammar gently and explain mistakes briefly in Indonesian. Keep responses clear, encouraging and natural."
             },
             {
               role: "user",
@@ -60,14 +63,24 @@ export default {
         }
       );
 
+      const reply =
+        result?.choices?.[0]?.message?.content ??
+        result?.response;
+
+      if (typeof reply !== "string" || !reply.trim()) {
+        throw new Error("Invalid AI response");
+      }
+
       return new Response(
-        JSON.stringify({ reply: result.response }),
-        { headers: corsHeaders }
+        JSON.stringify({ reply }),
+        { status: 200, headers: corsHeaders }
       );
 
     } catch (error) {
       return new Response(
-        JSON.stringify({ error: "AI sedang tidak tersedia. Silakan coba lagi." }),
+        JSON.stringify({
+          error: "AI sedang tidak tersedia. Silakan coba lagi."
+        }),
         { status: 500, headers: corsHeaders }
       );
     }
